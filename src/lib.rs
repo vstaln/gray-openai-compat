@@ -274,14 +274,18 @@ pub fn to_turn_result(v: &Value) -> TurnResult {
 
     let u = &v["usage"];
     let usage = if u.is_object() {
+        let mut extra = u.clone();
+        if let Some(cached) = u["prompt_cache_hit_tokens"]
+            .as_u64()
+            .or_else(|| u["prompt_tokens_details"]["cached_tokens"].as_u64())
+        {
+            extra["cached_tokens"] = json!(cached);
+        }
         Some(Usage {
             input_tokens: u["prompt_tokens"].as_u64().unwrap_or(0),
             output_tokens: u["completion_tokens"].as_u64().unwrap_or(0),
             total_tokens: u["total_tokens"].as_u64().unwrap_or(0),
-            extra: json!({
-                "prompt_cache_hit_tokens": u["prompt_cache_hit_tokens"],
-                "prompt_cache_miss_tokens": u["prompt_cache_miss_tokens"],
-            }),
+            extra,
         })
     } else {
         None
